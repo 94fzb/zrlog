@@ -3,13 +3,13 @@
     <parent>
         <groupId>com.hibegin</groupId>
         <artifactId>zrlog-base</artifactId>
-        <version>4.0.2-SNAPSHOT</version>
+        <version>4.0.3-SNAPSHOT</version>
         <relativePath/>
     </parent>
     <modelVersion>4.0.0</modelVersion>
     <artifactId>zrlog-web-parent</artifactId>
     <packaging>pom</packaging>
-    <version>4.0.2-SNAPSHOT</version>
+    <version>4.0.3-SNAPSHOT</version>
     <modules>
         <module>zrlog-web</module>
         <module>package</module>
@@ -32,7 +32,7 @@
         <lambda-scope>compile</lambda-scope>
         <zrlog-polyglot-template-scope>provided</zrlog-polyglot-template-scope>
         <servlet-api.version>6.1.0</servlet-api.version>
-        <zrlog-blog-web.version>4.0.2-SNAPSHOT</zrlog-blog-web.version>
+        <zrlog-blog-web.version>4.0.3-SNAPSHOT</zrlog-blog-web.version>
         <zrlog-updater.version>4.0.2</zrlog-updater.version>
         <zrlog-updater-zip-scope>runtime</zrlog-updater-zip-scope>
         <zrlog-updater-native-scope>test</zrlog-updater-native-scope>
@@ -40,7 +40,7 @@
         <zrlog-updater-faas-scope>test</zrlog-updater-faas-scope>
         <zrlog-updater-docker-scope>runtime</zrlog-updater-docker-scope>
         <zrlog-updater-deb-scope>test</zrlog-updater-deb-scope>
-        <zrlog-admin-web.version>4.0.2-SNAPSHOT</zrlog-admin-web.version>
+        <zrlog-admin-web.version>4.0.3-SNAPSHOT</zrlog-admin-web.version>
         <mysql-scope>compile</mysql-scope>
     </properties>
 
@@ -208,7 +208,7 @@
             <dependency>
                 <groupId>com.hibegin</groupId>
                 <artifactId>zrlog-web</artifactId>
-                <version>4.0.2-SNAPSHOT</version>
+                <version>4.0.3-SNAPSHOT</version>
             </dependency>
             <dependency>
                 <groupId>com.mysql</groupId>
