@@ -72,6 +72,8 @@
                             <executable>java</executable>
                             <workingDirectory>${project.build.directory}</workingDirectory>
                             <environmentVariables>
+                                <!-- Never emit an image after a module silently failed to register. -->
+                                <WEB_SETUP_STRICT>true</WEB_SETUP_STRICT>
                                 <DB_PROPERTIES></DB_PROPERTIES>
                                 <DB_PROPERTIES_FILE_NAME>db.properties</DB_PROPERTIES_FILE_NAME>
                                 <INSTALL_LOCK_FILE_NAME>install.lock</INSTALL_LOCK_FILE_NAME>
