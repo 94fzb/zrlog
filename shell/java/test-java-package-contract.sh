@@ -177,9 +177,18 @@ fi
 
 rendererClass='com/zrlog/blog/polyglot/markdown/MarkdownJsRenderer.class'
 rendererJars=()
+installerCount=0
 testClassPattern='(^com/zrlog/(test|admin)/support/|(^|/)MemoryApplication[^/]*\.class$)'
 for entry in "${libraryEntries[@]}"; do
   jarEntries=$(jar tf "${workDir}/package/${entry}")
+  if [[ "${entry##*/}" == zrlog-install-web-*.jar ]]; then
+    installerCount=$((installerCount + 1))
+    for page in install/asset-manifest.json install/index.html; do
+      grep -Fxq "${page}" <<< "${jarEntries}" || fail "Installer missing ${page} in ${entry}"
+    done
+    grep -Eq '^install/static/js/main\.[^/]+\.js$' <<< "${jarEntries}" \
+      || fail "Installer missing main JavaScript in ${entry}"
+  fi
   if grep -E "${testClassPattern}" <<< "${jarEntries}" >/dev/null; then
     fail "${packageType} contains test support or memory application classes: ${entry}"
   fi
@@ -188,6 +197,7 @@ for entry in "${libraryEntries[@]}"; do
   fi
 done
 
+(( installerCount == 1 )) || fail "Expected one installer in ${packageType}, found ${installerCount}"
 (( ${#rendererJars[@]} == expectedPolyglotCount )) \
   || fail "Expected ${expectedPolyglotCount} runtime JARs containing ${rendererClass}, found ${#rendererJars[@]}"
 
