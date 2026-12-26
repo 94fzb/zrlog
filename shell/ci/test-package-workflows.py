@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+import xml.etree.ElementTree as ET
 import zipfile
 
 import yaml
@@ -46,6 +47,18 @@ def platforms(settings):
 
 
 class PackageWorkflowContract(unittest.TestCase):
+    def test_web_dependency_versions_are_explicit_release_targets(self):
+        project = ET.parse(ROOT / 'pom.xml').getroot()
+        for artifact in ('zrlog-admin-web', 'zrlog-blog-web', 'zrlog-install-web'):
+            with self.subTest(artifact=artifact):
+                key = artifact + '.version'
+                targets = project.findall(f'{{*}}properties/{{*}}{key}')
+                self.assertEqual(1, len(targets), f'{key} must be declared once in the root POM')
+                self.assertRegex(targets[0].text or '', r'^\d+\.\d+\.\d+(-SNAPSHOT)?$')
+                versions = [dep.findtext('{*}version') for dep in project.findall('.//{*}dependency')
+                            if dep.findtext('{*}artifactId') == artifact]
+                self.assertEqual(['${' + key + '}'], versions)
+
     def test_automatic_builds_use_the_same_full_matrix_on_both_branches(self):
         expected = platforms(plan())
         for event, ref, channel in [('push', 'master', 'preview'),

@@ -7,6 +7,7 @@ on:
       - shell/ci/**
       - shell/native/**
       - shell/lib/release-manifest.sh
+      - pom.xml
       - package/pom.xml
   push:
     branches: [ master ]
@@ -16,6 +17,7 @@ on:
       - shell/ci/**
       - shell/native/**
       - shell/lib/release-manifest.sh
+      - pom.xml
       - package/pom.xml
 permissions:
   contents: read
