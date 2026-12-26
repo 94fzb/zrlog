@@ -47,6 +47,38 @@ these database settings for the initial installation:
 | Username | `MYSQL_USER` from `.env`; defaults to `zrlog`     |
 | Password | `MYSQL_PASSWORD` from `.env`                      |
 
+## Application time zone (optional, Linux)
+
+To run ZrLog on Shanghai time, place the [time zone overlay](../docker/docker-compose.timezone.yml)
+in the deployment directory and replace the existing `ZRLOG_COMPOSE_FILES` line in `.env` with these entries.
+
+```dotenv
+ZRLOG_TZ=Asia/Shanghai
+COMPOSE_FILE=docker-compose.yml:docker-compose.timezone.yml
+ZRLOG_COMPOSE_FILES=docker-compose.yml,docker-compose.timezone.yml
+```
+
+Compose separates filenames with a colon and the updater uses a comma. For custom deployments,
+append the overlay to both lists, preserving the existing order. A read-only mount of the host's
+`/usr/share/zoneinfo/Asia/Shanghai` lets minimal images use the selected zone. You can choose any
+IANA zone available on the host. The host and MySQL keep their own time zones.
+
+For existing sites, back up the configuration and check `conf/db.properties` for a fixed
+`serverTimezone` or `connectionTimeZone`. If a legacy `serverTimezone=GMT` is no longer needed,
+remove it to let MySQL Connector/J follow the application time zone. Changing the zone does
+not convert existing `DATETIME` values.
+
+On a running site, apply the new file list to the updater as well on first use. Expect a brief interruption.
+
+```bash
+docker compose config --quiet
+docker compose up -d --no-deps --pull never --wait zrlog updater
+docker compose exec -T zrlog date '+%F %T %Z %z'
+```
+
+For subsequent changes to `ZRLOG_TZ` alone, run `docker compose up -d --no-deps --pull never --wait zrlog`.
+`docker compose restart` reuses the old environment and mounts.
+
 ## Upgrades from the admin UI
 
 The default application is still 3.9.2, which does not include this Docker UI upgrade integration.
@@ -55,7 +87,8 @@ The updater has its own version and only replaces the `zrlog` service; it does n
 
 The updater port stays on the Compose network. Its shared token authenticates application requests.
 It mounts the Docker socket and the host deployment directory at the same absolute path to preserve
-Compose configuration and update the image reference in `.env`. Keep `ZRLOG_COMPOSE_FILES=docker-compose.yml`.
+Compose configuration and update the image reference in `.env`. Keep `ZRLOG_COMPOSE_FILES` in sync
+with the files used at startup, in the same order. Its default is `docker-compose.yml`.
 
 For an older/custom Compose file, the compatibility overlay `docker-compose.updater.yml` remains available.
 Set `ZRLOG_COMPOSE_FILES=docker-compose.yml,docker-compose.updater.yml` and start with the same two

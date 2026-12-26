@@ -44,6 +44,36 @@ MySQL 健康后 ZrLog 才会启动。访问 [http://localhost:8080/install](http
 | 用户名 | `.env` 中的 `MYSQL_USER`，默认 `zrlog`     |
 | 密码  | `.env` 中的 `MYSQL_PASSWORD`            |
 
+## 应用时区（Linux，可选）
+
+如需按上海时间运行 ZrLog，在部署目录放入 [时区配置](../docker/docker-compose.timezone.yml)，
+将 `.env` 中原有的 `ZRLOG_COMPOSE_FILES` 一行替换为以下三行。
+
+```dotenv
+ZRLOG_TZ=Asia/Shanghai
+COMPOSE_FILE=docker-compose.yml:docker-compose.timezone.yml
+ZRLOG_COMPOSE_FILES=docker-compose.yml,docker-compose.timezone.yml
+```
+
+Compose 和 updater 分别用冒号和逗号分隔文件名。自定义部署请保留原有文件及顺序，
+将时区文件追加到两个列表末尾。应用容器只读挂载宿主机的 `/usr/share/zoneinfo/Asia/Shanghai`，
+因此精简镜像也能识别时区。可选择宿主机上已有的其他 IANA 时区。宿主机和 MySQL 时区保持不变。
+
+已有站点请先备份配置，检查 `conf/db.properties` 中是否有固定的 `serverTimezone` 或
+`connectionTimeZone`。例如，确认旧的 `serverTimezone=GMT` 无需保留后，可移除该参数让
+MySQL Connector/J 跟随应用时区。修改时区不会转换历史 `DATETIME` 值。
+
+已运行的站点首次启用时，需让 updater 同步读取新的文件列表。以下命令会短暂中断应用访问。
+
+```bash
+docker compose config --quiet
+docker compose up -d --no-deps --pull never --wait zrlog updater
+docker compose exec -T zrlog date '+%F %T %Z %z'
+```
+
+之后只改 `ZRLOG_TZ` 时，执行 `docker compose up -d --no-deps --pull never --wait zrlog` 即可。
+`docker compose restart` 会沿用原有环境变量和挂载。
+
 ## 后台升级
 
 默认应用版本仍为 3.9.2，尚不包含本次 Docker 后台升级集成。使用包含该集成且有已发布
@@ -67,7 +97,7 @@ dl 只存放 Docker 清单 JSON，镜像从所选 Docker Hub 或阿里云仓库�
 
 updater 端口仅在 Compose 网络内可用，通过共享令牌与应用通信。它挂载 Docker socket，
 以及宿主机部署目录到容器中的相同绝对路径，用于保留 Compose 配置并更新 `.env` 的镜像引用。
-保持 `ZRLOG_COMPOSE_FILES=docker-compose.yml` 与实际启动文件一致。
+保持 `ZRLOG_COMPOSE_FILES` 与实际启动文件及顺序一致，默认值为 `docker-compose.yml`。
 
 已有自定义 Compose 可使用 [`docker-compose.updater.yml`](../docker/docker-compose.updater.yml)
 附加配置，此时设置 `ZRLOG_COMPOSE_FILES=docker-compose.yml,docker-compose.updater.yml`，
