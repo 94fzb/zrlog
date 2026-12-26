@@ -10,7 +10,7 @@ trap 'rm -rf "$root"' EXIT
 while IFS='=' read -r key _; do
   if [[ $key =~ ^[A-Z][A-Z0-9_]*$ ]]; then unset "$key"; fi
 done < docker/.env.example
-unset COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE
+unset COMPOSE_FILE COMPOSE_PATH_SEPARATOR COMPOSE_ENV_FILES COMPOSE_DISABLE_ENV_FILE ZRLOG_TZ
 cp docker/docker-compose.yml "$root/docker-compose.yml"
 sed -e 's/^MYSQL_PASSWORD=$/MYSQL_PASSWORD=compose-validation-password/' \
   -e 's/^COMPOSE_PROJECT_NAME=$/COMPOSE_PROJECT_NAME=updater-config-test/' \
@@ -34,6 +34,8 @@ jq -e --arg image "$expected" --arg app "$expected_app" --arg mysql "$expected_m
   .services.updater.environment.UPDATER_TOKEN == "compose_validation_token_1234567890abcdef" and
   .services.zrlog.environment.ZRLOG_UPDATER_TOKEN == .services.updater.environment.UPDATER_TOKEN and
   .services.zrlog.environment.ZRLOG_UPDATER_URL == "http://updater:8081" and
+  (.services.zrlog.environment | has("TZ") | not) and
+  all(.services.zrlog.volumes[]; .target | startswith("/usr/share/zoneinfo/") | not) and
   (.services.updater.ports // [] | length) == 0 and
   any(.services.updater.volumes[]; .type == "bind" and .source == $root and .target == $root) and
   (.volumes | keys) == ["conf","mysql-data","static","updater-state"]' "$root/default.json" >/dev/null
@@ -58,6 +60,30 @@ jq -e '.services.zrlog.image == "registry.example.com/zrlog@sha256:aaaaaaaaaaaaa
 jq -S 'del(.services.zrlog.image)' "$root/default.json" > "$root/before.json"
 jq -S 'del(.services.zrlog.image)' "$root/upgraded.json" > "$root/after.json"
 cmp "$root/before.json" "$root/after.json"
+# Activate the optional Linux time zone exactly as shown in .env.example.
+mkdir "$root/timezone"
+cp docker/docker-compose{,.timezone}.yml "$root/timezone/"
+sed -e '/^ZRLOG_COMPOSE_FILES=/d' \
+    -e '/^# ZRLOG_TZ=/,/^# ZRLOG_COMPOSE_FILES=/s/^# //' \
+    -e "s|^ZRLOG_DEPLOYMENT_DIR=.*|ZRLOG_DEPLOYMENT_DIR=$root/timezone|" \
+    "$root/.env" > "$root/timezone/.env"
+(
+  cd "$root/timezone"
+  "${compose[@]}" config --format json > manual.json
+  "${compose[@]}" --env-file .env -f docker-compose.yml -f docker-compose.timezone.yml config --format json > updater.json
+  cmp manual.json updater.json
+  jq -e '
+    .services.updater.environment.UPDATER_COMPOSE_FILES == "docker-compose.yml,docker-compose.timezone.yml" and
+    (.services.mysql.environment | has("TZ") | not) and
+    (.services.updater.environment | has("TZ") | not) and
+    .services.zrlog.environment.TZ == "Asia/Shanghai" and
+    any(.services.zrlog.volumes[]; .type == "bind" and .source == "/usr/share/zoneinfo/Asia/Shanghai" and
+        .target == .source and .read_only and (.bind.create_host_path != true))' manual.json >/dev/null
+  sed 's|^ZRLOG_TZ=.*|ZRLOG_TZ=Europe/Berlin|' .env > berlin.env
+  "${compose[@]}" --env-file berlin.env config --format json | jq -e '
+    .services.zrlog.environment.TZ == "Europe/Berlin" and
+    any(.services.zrlog.volumes[]; .source == "/usr/share/zoneinfo/Europe/Berlin" and .target == .source)' >/dev/null
+)
 # Legacy/custom Compose integration remains separate from the new default file.
 # shellcheck disable=SC2016
 printf 'services:\n  zrlog:\n    image: ${ZRLOG_IMAGE:?Set ZRLOG_IMAGE in .env}\n' > "$root/legacy.yml"
@@ -74,4 +100,4 @@ while IFS='=' read -r key _; do
     exit 1
   fi
 done < docker/.env.example
-printf '.env loading, registry/port overrides, upgrade preservation, legacy overlay and required settings checks passed\n'
+printf '.env loading, registry/port overrides, upgrade preservation, time zone, legacy overlay and required settings checks passed\n'

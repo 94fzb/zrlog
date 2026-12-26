@@ -1,0 +1,13 @@
+# Optional Linux overlay. See doc/docker-compose.md for the .env settings.
+services:
+  zrlog:
+    environment:
+      TZ: ${ZRLOG_TZ:-Etc/UTC}
+    volumes:
+      # Minimal images may lack tzdata. Never create a directory for a missing zone.
+      - type: bind
+        source: /usr/share/zoneinfo/${ZRLOG_TZ:-Etc/UTC}
+        target: /usr/share/zoneinfo/${ZRLOG_TZ:-Etc/UTC}
+        read_only: true
+        bind:
+          create_host_path: false
