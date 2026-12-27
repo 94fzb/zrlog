@@ -9,7 +9,7 @@
     <modelVersion>4.0.0</modelVersion>
     <artifactId>zrlog-web-parent</artifactId>
     <packaging>pom</packaging>
-    <version>4.1.0</version>
+    <version>4.1.1-SNAPSHOT</version>
     <modules>
         <module>zrlog-web</module>
         <module>package</module>
@@ -40,7 +40,7 @@
         <zrlog-updater-faas-scope>test</zrlog-updater-faas-scope>
         <zrlog-updater-docker-scope>runtime</zrlog-updater-docker-scope>
         <zrlog-updater-deb-scope>test</zrlog-updater-deb-scope>
-        <zrlog-admin-web.version>4.1.0</zrlog-admin-web.version>
+        <zrlog-admin-web.version>4.1.1-SNAPSHOT</zrlog-admin-web.version>
         <mysql-scope>compile</mysql-scope>
     </properties>
 
@@ -208,7 +208,7 @@
             <dependency>
                 <groupId>com.hibegin</groupId>
                 <artifactId>zrlog-web</artifactId>
-                <version>4.1.0</version>
+                <version>4.1.1-SNAPSHOT</version>
             </dependency>
             <dependency>
                 <groupId>com.mysql</groupId>
